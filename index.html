@@ -130,6 +130,7 @@ input:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid 
 }
 .preview { position: relative; background: #3a4250; padding: 14px; display: grid; gap: 10px; cursor: zoom-in; }
 .pop-badge { position: absolute; left: 10px; z-index: 2; background: #e2564f; color: #fff; font-size: 12px; font-weight: 700; letter-spacing: .06em; padding: 5px 10px; border-radius: 999px; box-shadow: 0 3px 10px rgba(0,0,0,.25); pointer-events: none; }
+.pick-badge { position: absolute; left: 10px; z-index: 2; background: var(--lavender); color: #fff; font-size: 12px; font-weight: 700; letter-spacing: .06em; padding: 5px 10px; border-radius: 999px; box-shadow: 0 3px 10px rgba(0,0,0,.25); pointer-events: none; }
 .new-badge { position: absolute; top: 10px; left: 10px; z-index: 2; background: var(--navy); color: #fff; font-size: 12px; font-weight: 700; letter-spacing: .06em; padding: 5px 10px; border-radius: 999px; box-shadow: 0 3px 10px rgba(0,0,0,.25); pointer-events: none; }
 .preview .inv { aspect-ratio: 176 / 166; width: 100%; object-fit: contain; }
 .preview .hud { width: 100%; }
@@ -693,6 +694,7 @@ const PACKS = [
   },
   {
     id: "ellen",
+    fav: true,
     name: "Ellen Joe",
     desc: "Ellen Joe from Zenless Zone Zero, on a bold red background with white slashes, matte black and red accents, and hip stickers everywhere. Comes with red sticker hearts, red lollipop hunger icons, spiked choker armor icons, air bubbles with a swimming shark fin, a matte black hotbar where die-cut stickers (lollipops, star sunglasses, headphones, zigzags, stars and a pixel shark) float by, a red and white sticker-framed selected slot with stickers popping out of the corners, a spiked red leather choker XP bar, and black screens with a shark watermark for 21 containers plus animated creative tabs.",
     inv: "assets/ellen_inv.webp",
@@ -761,6 +763,7 @@ function renderGrid() {
     <article class="card">
       <div class="preview" data-open="${p.id}" role="button" tabindex="0" aria-label="View ${esc(p.name)} details">
         ${isNew(p) ? `<span class="new-badge">✨ NEW</span>` : ""}
+        ${p.fav ? `<span class="pick-badge" style="top:${isNew(p) ? 46 : 10}px">❄️ CREATOR'S PICK</span>` : ""}
         <img class="inv" src="${p.inv}" alt="${esc(p.name)} inventory preview" loading="lazy">
         <img class="hud" src="${p.hud}" alt="${esc(p.name)} hotbar preview" loading="lazy">
       </div>
@@ -901,7 +904,7 @@ if (location.hash.length > 1) openDetail(location.hash.slice(1), false);
       const want = top.includes(pv.dataset.open), have = pv.querySelector(".pop-badge");
       if (want && !have) {
         const s = document.createElement("span"); s.className = "pop-badge"; s.textContent = "🔥 POPULAR";
-        s.style.top = pv.querySelector(".new-badge") ? "46px" : "10px"; pv.prepend(s);
+        s.style.top = (10 + 36 * pv.querySelectorAll(".new-badge, .pick-badge").length) + "px"; pv.prepend(s);
       } else if (!want && have) have.remove();
     });
   };
