@@ -750,7 +750,9 @@ if (IN_APP) {
   });
 }
 
-const FILTERS = ["All", "Animated", "Inventory", "Hotbar", "HUD", "Containers"];
+const F_NEW = "✨ New", F_POP = "🔥 Popular", F_PICK = "❄️ Creator's Pick";
+const FILTERS = ["All", F_NEW, F_POP, F_PICK, "Animated", "Inventory", "Hotbar", "HUD", "Containers"];
+let POP_IDS = [];  // filled by the download counter script (top 3 by downloads)
 let active = "All";
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -774,8 +776,11 @@ function renderChips() {
 const isNew = (p) => p.added && (Date.now() - Date.parse(p.added + "T00:00:00+09:00")) < 7 * 864e5;
 function renderGrid() {
   const q = $("#q").value.trim().toLowerCase();
-  const list = [...PACKS].sort((a, b) => (b.added || "").localeCompare(a.added || "")).filter((p) =>
-    (active === "All" || p.tags.includes(active)) &&
+  const match = (p) => active === "All" ? true : active === F_NEW ? isNew(p) : active === F_POP ? POP_IDS.includes(p.id)
+    : active === F_PICK ? !!p.fav : p.tags.includes(active);
+  const list = [...PACKS].sort((a, b) => active === F_POP ? POP_IDS.indexOf(a.id) - POP_IDS.indexOf(b.id)
+    : (b.added || "").localeCompare(a.added || "")).filter((p) =>
+    match(p) &&
     (!q || (p.name + " " + p.desc + " " + p.tags.join(" ")).toLowerCase().includes(q)));
   $("#grid").innerHTML = list.length ? list.map((p) => `
     <article class="card">
@@ -918,6 +923,7 @@ if (location.hash.length > 1) openDetail(location.hash.slice(1), false);
   const paintPopular = () => {
     const top = Object.keys(counts).filter((id) => counts[id] >= MIN_SHOW)
       .sort((a, b) => counts[b] - counts[a]).slice(0, POP_TOP);
+    if (top.join() !== POP_IDS.join()) { POP_IDS = top; if (active === F_POP) { renderGrid(); return; } }
     document.querySelectorAll("#grid .preview[data-open]").forEach((pv) => {
       const want = top.includes(pv.dataset.open), have = pv.querySelector(".pop-badge");
       if (want && !have) {
