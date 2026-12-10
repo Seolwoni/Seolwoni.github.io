@@ -233,6 +233,7 @@ header.hero{text-align:center;padding:64px 20px 26px}
 .toolbar .search{flex:0 1 340px}.search input{border-radius:99px;border-color:#fff;background:rgba(255,255,255,.8);box-shadow:0 4px 14px rgba(44,61,107,.08)}
 .chips{justify-content:center}.chip{border-color:#fff;background:rgba(255,255,255,.8);border-radius:99px;padding:8px 16px}
 .chip[aria-pressed="true"]{background:#222c54;border-color:#222c54;color:#fff}
+.chips.series{margin-top:8px}.chips.series .chip{font-size:13px;padding:6px 13px;background:rgba(255,255,255,.55)}.chips.series .chip[aria-pressed="true"]{background:#7c6fd0;border-color:#7c6fd0;color:#fff}
 .grid{grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:24px}
 .card{background:var(--glass);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1.5px solid #fff;border-radius:26px;box-shadow:0 18px 40px rgba(40,50,110,.12);transition:transform .2s,box-shadow .2s}
 .card:hover{transform:translateY(-4px);box-shadow:0 24px 50px rgba(40,50,110,.18)}
@@ -275,6 +276,7 @@ header.hero{text-align:center;padding:64px 20px 26px}
       <input id="q" type="search" placeholder="Search packs" autocomplete="off">
     </label>
     <div class="chips" id="chips" role="group" aria-label="Filter by type"></div>
+    <div class="chips series" id="series" role="group" aria-label="Filter by series"></div>
   </div>
 
   <section class="grid" id="grid" aria-live="polite"></section>
@@ -892,6 +894,22 @@ if (IN_APP) {
 
 const F_NEW = "✨ New", F_POP = "🔥 Popular", F_PICK = "❄️ Creator's Pick";
 const FILTERS = ["All", F_NEW, F_POP, F_PICK, "Animated", "Inventory", "Hotbar", "HUD", "Containers"];
+// Series tabs. A pack can set its own `series:`; otherwise this map is used.
+const SERIES = ["Genshin Impact", "Honkai: Star Rail", "Zenless Zone Zero", "Wuthering Waves", "Anime", "Vocaloid", "Cartoon & Movie", "Pixel Scenes"];
+const SERIES_OF = {
+  "catgirl-furina": "Genshin Impact", "winter-furina": "Genshin Impact", "hu-tao": "Genshin Impact", "hu-tao-2": "Genshin Impact",
+  cb: "Genshin Impact", clorinde: "Genshin Impact",
+  cyrene: "Honkai: Star Rail", firefly: "Honkai: Star Rail",
+  miyabi: "Zenless Zone Zero", ellen: "Zenless Zone Zero",
+  shorekeeper: "Wuthering Waves",
+  zerotwo: "Anime", reze: "Anime", gm: "Anime", "david-and-lucy": "Anime", dl2: "Anime",
+  miku: "Vocaloid", teto: "Vocaloid",
+  je: "Cartoon & Movie", jx: "Cartoon & Movie", mg: "Cartoon & Movie", "snoopy-train": "Cartoon & Movie",
+  "sleeping-kirby": "Cartoon & Movie", "princess-star": "Cartoon & Movie",
+  "snow-night": "Pixel Scenes", "cloud-window": "Pixel Scenes", "dusk-studio": "Pixel Scenes", "starry-rooftop": "Pixel Scenes", p2814: "Pixel Scenes"
+};
+const seriesOf = (p) => p.series || SERIES_OF[p.id] || "";
+let activeS = "";
 let POP_IDS = [];  // filled by the download counter script (top 3 by downloads)
 let active = "All";
 const $ = (s) => document.querySelector(s);
@@ -911,6 +929,8 @@ function renderStats() {
 function renderChips() {
   $("#chips").innerHTML = FILTERS.map((f) =>
     `<button class="chip" type="button" data-f="${f}" aria-pressed="${f === active}">${f}</button>`).join("");
+  $("#series").innerHTML = SERIES.filter((s) => PACKS.some((p) => seriesOf(p) === s)).map((s) =>
+    `<button class="chip" type="button" data-s="${esc(s)}" aria-pressed="${s === activeS}">${esc(s)} <small>${PACKS.filter((p) => seriesOf(p) === s).length}</small></button>`).join("");
 }
 
 const isNew = (p) => p.added && (Date.now() - Date.parse(p.added + "T00:00:00+09:00")) < 7 * 864e5;
@@ -920,8 +940,8 @@ function renderGrid() {
     : active === F_PICK ? !!p.fav : p.tags.includes(active);
   const list = [...PACKS].sort((a, b) => active === F_POP ? POP_IDS.indexOf(a.id) - POP_IDS.indexOf(b.id)
     : (b.added || "").localeCompare(a.added || "")).filter((p) =>
-    match(p) &&
-    (!q || (p.name + " " + p.desc + " " + p.tags.join(" ")).toLowerCase().includes(q)));
+    match(p) && (!activeS || seriesOf(p) === activeS) &&
+    (!q || (p.name + " " + p.desc + " " + p.tags.join(" ") + " " + seriesOf(p)).toLowerCase().includes(q)));
   $("#grid").innerHTML = list.length ? list.map((p) => `
     <article class="card">
       <div class="preview" data-open="${p.id}" role="button" tabindex="0" aria-label="View ${esc(p.name)} details">
@@ -945,7 +965,7 @@ function openDetail(id, push) {
   const p = PACKS.find((x) => x.id === id);
   if (!p) return;
   $("#d-media").innerHTML = `<img class="inv" src="${p.inv}" alt="${esc(p.name)} inventory"><img src="${p.hud}" alt="${esc(p.name)} hotbar">`;
-  const rows = [["Version", [p.version, p.format].filter(Boolean).join(" · ")], ["Animation", p.frames], ["Credits", p.credit], ["Added", p.added]]
+  const rows = [["Series", seriesOf(p)], ["Version", [p.version, p.format].filter(Boolean).join(" · ")], ["Animation", p.frames], ["Credits", p.credit], ["Added", p.added]]
     .filter((r) => r[1]).map((r) => `<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join("");
   const req = p.needs ? `<dt>Required mod</dt><dd><a href="${esc(p.needsUrl)}" target="_blank" rel="noopener">${esc(p.needs)}</a>${p.needsNote ? ` · ${esc(p.needsNote)}` : ""}</dd>` : "";
   $("#d-body").innerHTML = `<h2 id="d-title">${esc(p.name)}</h2><p class="desc">${esc(p.desc)}</p>
@@ -962,6 +982,7 @@ function closeDetail() {
 
 document.addEventListener("click", (e) => {
   const c = e.target.closest(".chip");
+  if (c && c.dataset.s !== undefined) { activeS = activeS === c.dataset.s ? "" : c.dataset.s; renderChips(); renderGrid(); return; }
   if (c) { active = c.dataset.f; renderChips(); renderGrid(); return; }
   const o = e.target.closest("[data-open]");
   if (o) openDetail(o.dataset.open, true);
