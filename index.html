@@ -249,6 +249,17 @@ header.hero{text-align:center;padding:64px 20px 26px}
 .c-art img:first-child{left:4%;top:20px;transform:rotate(-6deg)}.c-art img:last-child{right:4%;top:50px;transform:rotate(5deg)}
 .panel{background:var(--glass);backdrop-filter:blur(12px);border:1.5px solid #fff;border-radius:24px}.panel h3{font:italic 600 22px var(--font-title)}
 @media(max-width:720px){.commission{grid-template-columns:1fr}.c-art{height:220px}.links{display:none}header.hero{padding-top:44px}}
+.filters{flex:1 1 100%}
+.card .desc{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.ftoggle{display:none}
+.faq{margin:22px 0 30px;padding:clamp(20px,3vw,32px)}.faq h3{margin:0 0 10px}
+.faq details{border-top:1px solid rgba(34,44,84,.12);padding:12px 0}.faq details:first-of-type{border-top:0}
+.faq summary{cursor:pointer;font-weight:600;color:#222c54;list-style:none;display:flex;justify-content:space-between;gap:12px}
+.faq summary::-webkit-details-marker{display:none}.faq summary::after{content:"+";color:#7c6fd0;font-weight:700}
+.faq details[open] summary::after{content:"–"}.faq details p{margin:8px 0 0;color:#4a5680}.faq a{color:#7c6fd0}
+@media(max-width:720px){.ftoggle{display:flex;align-items:center;gap:6px;border:1.5px solid #fff;background:rgba(255,255,255,.8);color:#222c54;border-radius:99px;padding:8px 18px;font-weight:600;font-size:14px;font-family:inherit;cursor:pointer}
+.ftoggle #fcount{color:#7c6fd0}.ftoggle[aria-expanded="true"] .caret{transform:rotate(180deg)}
+.filters{display:none}.filters.open{display:block}}
 </style>
 </head>
 <body>
@@ -259,7 +270,7 @@ header.hero{text-align:center;padding:64px 20px 26px}
   <button class="btn primary" id="inapp-copy" type="button">Copy site link</button>
 </div>
 <nav class="topnav wrap"><a class="logo" href="#top"><img src="assets/avatar.webp" alt="">Seolwoni</a>
-  <div class="links"><a href="#grid">Packs</a><a href="#install">Install</a><a href="#commissions">Commissions</a></div>
+  <div class="links"><a href="#grid">Packs</a><a href="#install">Install</a><a href="#faq">FAQ</a><a href="#commissions">Commissions</a></div>
   <a class="kofi" href="https://ko-fi.com/seolwoni" target="_blank" rel="noopener">Ko-fi ♥</a></nav>
 <header class="hero wrap" id="top">
   <div class="eyebrow">Free animated Minecraft packs</div>
@@ -275,8 +286,11 @@ header.hero{text-align:center;padding:64px 20px 26px}
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5b6a92" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
       <input id="q" type="search" placeholder="Search packs" autocomplete="off">
     </label>
+    <button class="ftoggle" id="ftoggle" type="button" aria-expanded="false" aria-controls="filters">Filters <span id="fcount"></span><span class="caret">▾</span></button>
+    <div class="filters" id="filters">
     <div class="chips" id="chips" role="group" aria-label="Filter by type"></div>
     <div class="chips series" id="series" role="group" aria-label="Filter by series"></div>
+    </div>
   </div>
 
   <section class="grid" id="grid" aria-live="polite"></section>
@@ -315,6 +329,17 @@ header.hero{text-align:center;padding:64px 20px 26px}
         <li>Don't reupload, sell, or claim the packs as your own.</li>
       </ul>
     </div>
+  </section>
+
+  <section class="faq panel" id="faq">
+    <h3>FAQ</h3>
+    <details><summary>Does it work on Bedrock, Pocket Edition or mobile?</summary><p>No. These packs are for Minecraft Java Edition only (1.21 – 26.3, pack_format 34+). They don't work on Bedrock, consoles or phones.</p></details>
+    <details><summary>Is this a mod or a resource pack?</summary><p>It's a resource pack. For the inventory to move, you also need the Animatica Refabricated mod, running on Fabric or NeoForge.</p></details>
+    <details><summary>What happens without the mod?</summary><p>The pack still loads, and your hearts, hunger and armor icons change. Only the animations need the mod.</p></details>
+    <details><summary>I'm on an older 1.21 version. What do I use?</summary><p>Use the original Animatica mod instead of Animatica Refabricated.</p></details>
+    <details><summary>The download doesn't start from Instagram.</summary><p>Instagram's built-in browser blocks downloads. Tap ⋯ in the top corner, choose "Open in external browser", and download from Safari or Chrome.</p></details>
+    <details><summary>Do I unzip the file?</summary><p>No. Put the .zip file in your resourcepacks folder as it is.</p></details>
+    <details><summary>Can I request a character?</summary><p>Yes! Leave a comment on <a href="https://instagram.com/seolwon._.i" target="_blank" rel="noopener">Instagram</a>. The most requested characters get made first. For a pack just for you, see <a href="#commissions">Commissions</a>.</p></details>
   </section>
 </main>
 
@@ -940,13 +965,14 @@ function dlButton(p, cls) {
 }
 
 function renderStats() {
-  const anim = PACKS.filter((p) => p.tags.includes("Animated")).length;
-  $("#stats").innerHTML = `<span class="stat">${PACKS.length} PACKS</span><span class="stat">${anim} ANIMATED</span><span class="stat">FREE</span>`;
+  $("#stats").innerHTML = `<span class="stat">${PACKS.length} PACKS</span><span class="stat">FREE</span>`;
 }
 
 function renderChips() {
   $("#chips").innerHTML = FILTERS.map((f) =>
     `<button class="chip" type="button" data-f="${f}" aria-pressed="${f === active}">${f}</button>`).join("");
+  const n = (active !== "All" ? 1 : 0) + (activeS ? 1 : 0);
+  $("#fcount").textContent = n ? `· ${n} on` : "";
   $("#series").innerHTML = SERIES.filter((s) => PACKS.some((p) => seriesOf(p) === s)).map((s) =>
     `<button class="chip" type="button" data-s="${esc(s)}" aria-pressed="${s === activeS}">${esc(s)} <small>${PACKS.filter((p) => seriesOf(p) === s).length}</small></button>`).join("");
 }
@@ -999,6 +1025,8 @@ function closeDetail() {
 }
 
 document.addEventListener("click", (e) => {
+  const t = e.target.closest("#ftoggle");
+  if (t) { const open = t.getAttribute("aria-expanded") !== "true"; t.setAttribute("aria-expanded", open); $("#filters").classList.toggle("open", open); return; }
   const c = e.target.closest(".chip");
   if (c && c.dataset.s !== undefined) { activeS = activeS === c.dataset.s ? "" : c.dataset.s; renderChips(); renderGrid(); return; }
   if (c) { active = c.dataset.f; renderChips(); renderGrid(); return; }
