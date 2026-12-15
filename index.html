@@ -1221,22 +1221,35 @@ if (location.hash.length > 1) openDetail(location.hash.slice(1), false);
   let cache = null; try { cache = JSON.parse(localStorage.getItem(CACHE) || "null"); } catch (e) {}
   if (cache && cache.counts) Object.assign(counts, cache.counts);
   const save = () => { try { localStorage.setItem(CACHE, JSON.stringify({ t: Date.now(), counts })); } catch (e) {} };
-  let blocked = false, gotAny = false;
+  let gotAny = false, limited = false;
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const get = async (id) => {
-    if (blocked) return;
     try {
       const ctl = new AbortController(); setTimeout(() => ctl.abort(), 5000);
       const r = await fetch(`${API}/get/${NS}/${encodeURIComponent(key(id))}`, { signal: ctl.signal });
-      if (r.status === 429) { blocked = true; return; }
+      if (r.status === 429) { limited = true; return false; }
       if (r.ok) { const j = await r.json(); counts[id] = Number(j.value) || 0; gotAny = true; paint(); }
     } catch (e) {}
+    return true;
   };
   const fresh = cache && cache.t && Date.now() - cache.t < TTL;
   if (typeof PACKS !== "undefined" && !fresh) {
-    const ids = PACKS.filter((p) => p.download).map((p) => p.id);
-    (async () => {  // 4 at a time, so a visit never bursts past the service's limit
-      for (let i = 0; i < ids.length && !blocked; i += 4) await Promise.all(ids.slice(i, i + 4).map(get));
-      if (!blocked && gotAny) save();
+    // newest packs first; 4 requests every 1.5 s stays under the service's limit (about 30 per 10 s)
+    const ids = PACKS.filter((p) => p.download).sort((a, b) => (b.added || "").localeCompare(a.added || "")).map((p) => p.id);
+    (async () => {
+      let queue = ids.slice(), tries = 0;
+      while (queue.length && tries < 3) {
+        const retry = [];
+        for (let i = 0; i < queue.length; i += 4) {
+          const batch = queue.slice(i, i + 4);
+          const ok = await Promise.all(batch.map(get));
+          batch.forEach((id, k) => { if (!ok[k]) retry.push(id); });
+          await sleep(1500);
+        }
+        queue = retry; tries++;
+        if (queue.length) await sleep(10000);  // hit the limit: wait it out, then fetch the rest
+      }
+      if (gotAny) save();
     })();
   }
   paint();
