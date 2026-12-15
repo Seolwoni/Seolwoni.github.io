@@ -256,7 +256,7 @@ header.hero{text-align:center;padding:64px 20px 26px}
 .faq details{border-top:1px solid rgba(34,44,84,.12);padding:12px 0}.faq details:first-of-type{border-top:0}
 .faq summary{cursor:pointer;font-weight:600;color:#222c54;list-style:none;display:flex;justify-content:space-between;gap:12px}
 .faq summary::-webkit-details-marker{display:none}.faq summary::after{content:"+";color:#7c6fd0;font-weight:700}
-.faq details[open] summary::after{content:"–"}.faq details p{margin:8px 0 0;color:#4a5680}.faq a{color:#7c6fd0}
+.faq details[open] summary::after{content:"–"}.faq details p,.faq details ol{margin:8px 0 0;color:#4a5680}.faq details ol{padding-left:20px}.faq details li{margin:4px 0}.faq a{color:#7c6fd0}
 @media(max-width:720px){.ftoggle{display:flex;align-items:center;gap:6px;border:1.5px solid #fff;background:rgba(255,255,255,.8);color:#222c54;border-radius:99px;padding:8px 18px;font-weight:600;font-size:14px;font-family:inherit;cursor:pointer}
 .ftoggle #fcount{color:#7c6fd0}.ftoggle[aria-expanded="true"] .caret{transform:rotate(180deg)}
 .filters{display:none}.filters.open{display:block}}
@@ -336,6 +336,13 @@ header.hero{text-align:center;padding:64px 20px 26px}
     <details><summary>Does it work on Bedrock, Pocket Edition or mobile?</summary><p>No. These packs are for Minecraft Java Edition only (1.21 – 26.3, pack_format 34+). They don't work on Bedrock, consoles or phones.</p></details>
     <details><summary>Is this a mod or a resource pack?</summary><p>It's a resource pack. For the inventory to move, you also need the Animatica Refabricated mod, running on Fabric or NeoForge.</p></details>
     <details><summary>What happens without the mod?</summary><p>The pack still loads, and your hearts, hunger and armor icons change. Only the animations need the mod.</p></details>
+    <details><summary>The inventory doesn't move. How do I fix it?</summary><p>Try these in order:</p><ol>
+      <li>Go to <b>Options → Video Settings</b> and turn the <b>animated textures</b> setting on.</li>
+      <li>Check that <b>Animatica Refabricated</b> is in your mods folder, and that it matches your loader (Fabric or NeoForge) and your Minecraft version.</li>
+      <li>Make sure the pack is turned on in <b>Options → Resource Packs</b> and sits at the top of the list.</li>
+      <li>Restart the game, or press <b>F3 + T</b> to reload resource packs.</li>
+      <li>Still not moving? Other mods that change textures can get in the way. Try with only Fabric API and Animatica Refabricated, then DM me on <a href="https://instagram.com/seolwon._.i" target="_blank" rel="noopener">Instagram</a>.</li>
+    </ol></details>
     <details><summary>I'm on an older 1.21 version. What do I use?</summary><p>Use the original Animatica mod instead of Animatica Refabricated.</p></details>
     <details><summary>The download doesn't start from Instagram.</summary><p>Instagram's built-in browser blocks downloads. Tap ⋯ in the top corner, choose "Open in external browser", and download from Safari or Chrome.</p></details>
     <details><summary>Do I unzip the file?</summary><p>No. Put the .zip file in your resourcepacks folder as it is.</p></details>
